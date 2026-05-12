@@ -239,7 +239,14 @@ class testBFS(FlowTestsBase):
         # create nodes with labels of different cardinalities
         self.graph.query("CREATE (:X), (:Y), (:Y)")
         self.graph.query("MATCH (a:X), (b:Y) CREATE (a)-[:R]->(b)")
+
         # variable-length traversal with different labels
         result = self.graph.query("MATCH (a:X)-[*]-(b:Y) RETURN count(a)")
         self.env.assertEquals(result.result_set[0][0], 2)
+
+        # same-alias variable-length traversal should exercise the
+        # expand-into variant without crashing the optimizer
+        self.graph.query("CREATE (:A), (:B)<-[:R0]-()<-[:R1]-()")
+        result = self.graph.query("MATCH (n:A)<-[*]-(n:Z) RETURN count(n)")
+        self.env.assertEquals(result.result_set[0][0], 0)
 
